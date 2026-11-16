@@ -1,28 +1,25 @@
-import math
-import sys
-from itertools import islice
-from multiprocessing import cpu_count
-from sys import platform as _platform
-
 import base64
 import hashlib
 import importlib
 import io
 import logging
-import os
+import math
 import re
 import shutil
+import sys
 import tarfile
 import tempfile
 import unicodedata
-
 from binaryornot.check import is_binary
 from io import BytesIO
+from itertools import islice
+from multiprocessing import cpu_count
 from platform import node, machine
-
-from types import ModuleType
+from sys import platform as _platform
 from typing import Any, Optional, Match, Generator, List, Callable, Union, Dict, Iterable, Tuple
 
+import os
+from types import ModuleType
 from .exceptions import HostArchitectureError, InvocationError
 
 # Platforms constants definition.
@@ -121,6 +118,39 @@ def check_required_single_not_none_var(**kwargs) -> None:
         raise InvocationError(f"You must specify a parameter among {', '.join(kwargs.keys())}")
     elif len(not_none) > 1:
         raise InvocationError(f"You must specify only a parameter among {', '.join(kwargs.keys())}")
+
+
+def safe_tar_extractall(tar_file: tarfile.TarFile, dst: str) -> None:
+    real_dst = os.path.realpath(dst)
+
+    def resolves_inside_dst(path: str) -> bool:
+        resolved = os.path.realpath(path)
+        return resolved == real_dst or resolved.startswith(real_dst + os.sep)
+
+    for member in tar_file.getmembers():
+        if not (member.isfile() or member.isdir() or member.issym() or member.islnk()):
+            # Reject anything that is not whitelisted
+            raise tarfile.TarError
+
+        member_path = os.path.join(real_dst, member.name)
+        if not resolves_inside_dst(member_path):
+            # Trying to escape dst folder
+            raise tarfile.TarError
+
+        if member.issym():
+            # Should resolve inside the dst folder
+            link_target = os.path.join(os.path.dirname(member_path), member.linkname)
+        elif member.islnk():
+            # Should resolve inside the dst folder
+            link_target = os.path.join(real_dst, member.linkname)
+        else:
+            continue
+
+        if not resolves_inside_dst(link_target):
+            # Trying to escape dst folder
+            raise tarfile.TarError
+
+    tar_file.extractall(path=dst)
 
 
 # Platform Specific Functions
@@ -227,10 +257,12 @@ def get_current_user_uid_gid() -> (int, int):
 
     return exec_by_platform(unix, lambda: (None, None), unix)
 
+
 def slug(value):
     value = unicodedata.normalize("NFKD", value).encode("ascii", "ignore").decode("ascii")
     value = re.sub(r"[^\w\s-]", "", value).strip().lower()
     return re.sub(r"[-\s]+", "-", value)
+
 
 def get_current_user_name() -> str:
     hostname = generate_urlsafe_hash(node())
@@ -266,17 +298,6 @@ def get_current_user_info() -> Any:
 
 
 def check_directory_permissions(path: str, mode: str = "ro") -> list[str]:
-    """
-    Check directory permissions across different platforms.
-
-    Args:
-        path: Path to check permissions for
-        mode: Permission mode to check ('r' for read, 'w' for write, 'x' for execute)
-
-    Returns:
-        list[str]: A list containing any missing permissions
-    """
-
     def check_directory_permissions_unix() -> list[str]:
         if not os.path.exists(path):
             raise FileExistsError(f"Path `{path}` does not exist.")
