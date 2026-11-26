@@ -38,3 +38,23 @@ def test_network_plugin_invalid(plugin):
         addon.network_plugin = plugin
 
     assert addon.network_plugin == "katharanp_vde"
+
+
+def test_transient_store_default():
+    addon = PodmanSettingsAddon()
+
+    assert addon.transient_store is False
+    assert DEFAULTS["transient_store"] is False
+    assert addon.merge()["transient_store"] is False
+
+
+@pytest.mark.parametrize("value", [True, False])
+def test_transient_store_round_trip(value):
+    addon = PodmanSettingsAddon()
+    addon.load({"transient_store": value})
+    assert addon.transient_store is value
+
+    saved = addon.merge({})
+    other = PodmanSettingsAddon()
+    other.load(saved)
+    assert other.transient_store is value

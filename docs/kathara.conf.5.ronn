@@ -163,6 +163,11 @@ On macOS, Kathara runs on the Mac and requires the default `podman machine` VM t
 
     Default to null.
 
+* `transient_store` (boolean):
+    This parameter specifies whether Kathara uses its own Podman API service (the `kathara-podman.socket` and `kathara-podman.service` systemd user units), which keeps the containers state in RAM (`--transient-store`) on a private storage under `~/.local/share/kathara/podman`. A reboot never leaves stale devices behind: the storage left over by the previous boot is repaired once per boot (`kathara-podman-cleanup.service`) and on `kathara wipe`. Devices do not survive a reboot, and images are pulled again into the Kathara storage. Run `kathara wipe` before changing this parameter. When this parameter is set back to false, the next Kathara command on Linux stops and disables the dedicated service, unless it still has Kathara devices: in that case a warning asks to set it to true again and run `kathara wipe` first. The storage under `~/.local/share/kathara/podman` is kept: delete it to free space. `api_socket_url`, if set, takes precedence. Only supported on Linux: ignored (with a warning) on macOS.
+
+    Default to false.
+
 ### MEGALOS (Kubernetes)
 
 * `api_server_url` (string):

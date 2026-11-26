@@ -7,6 +7,7 @@ from typing import Set, Dict, Generator, Tuple, List, Optional, Union
 from .PodmanVM import PodmanVM
 
 from .PodmanPlugin import PodmanPlugin
+from .PodmanService import PodmanService
 from .libpod_compat import LibpodCompat
 import podman.domain.containers
 import podman.domain.networks
@@ -25,7 +26,7 @@ from .stats.PodmanMachineStats import PodmanMachineStats
 from ... import utils
 from ...exceptions import ContainerEngineConnectionError, LinkNotFoundError, MachineCollisionDomainError, \
     InvocationError, LabNotFoundError, MachineNotRunningError, NotSupportedError
-from ...exceptions import MachineNotFoundError
+from ...exceptions import MachineNotFoundError, PodmanServiceError
 from ...foundation.manager.IManager import IManager
 from ...model.Lab import Lab
 from ...model.Link import Link
@@ -97,7 +98,7 @@ class PodmanManager(IManager):
         if utils.is_admin():
             raise NotSupportedError("The Podman manager runs rootless: run Kathara as your normal user, without sudo.")
 
-        base_url = Setting.get_instance().api_socket_url or default_podman_socket()
+        base_url = self._socket_url()
         try:
             self.client: PodmanClient = PodmanClient(base_url=base_url, timeout=None,
                                                       max_pool_size=utils.get_pool_size())
@@ -106,6 +107,29 @@ class PodmanManager(IManager):
         self.podman_image: PodmanImage = PodmanImage(self.client)
         self.podman_machine: PodmanMachine = PodmanMachine(self.client, self.podman_image)
         self.podman_link: PodmanLink = PodmanLink(self.client)
+
+    @staticmethod
+    def _socket_url() -> str:
+        """Return the Podman socket to connect to.
+
+        In order: the configured `api_socket_url`, the Kathara transient-store service (if enabled, on Linux),
+        the default socket of the current user.
+        """
+        setting = Setting.get_instance()
+        if setting.api_socket_url:
+            return setting.api_socket_url
+        if PodmanService.in_use():
+            return PodmanService().ensure_running()
+        if sys.platform.startswith("linux"):
+            # `transient_store` is off: stop the dedicated service, if it was left enabled.
+            try:
+                PodmanService().disable()
+            except PodmanServiceError as e:
+                logging.warning(str(e))
+        if setting.transient_store and sys.platform == "darwin":
+            logging.warning("The `transient_store` option is only supported on Linux: "
+                            "using the default `podman machine` VM.")
+        return default_podman_socket()
 
     def deploy_machine(self, machine: Machine) -> None:
         """Deploy a Kathara device.
@@ -402,6 +426,13 @@ class PodmanManager(IManager):
 
         self.podman_machine.wipe(user=user_name)
         self.podman_link.wipe(user=user_name)
+
+        if PodmanService.in_use():
+            # The transient store loses the containers state on reboot: repair what is left on disk.
+            try:
+                PodmanService().cleanup()
+            except PodmanServiceError as e:
+                logging.warning(str(e))
 
     def connect_tty(self, machine_name: str, lab_hash: Optional[str] = None, lab_name: Optional[str] = None,
                     lab: Optional[Lab] = None, shell: str = None, logs: bool = False,

@@ -184,6 +184,11 @@ class DockerPluginError(Exception):
 class PodmanPluginError(Exception):
     pass
 
+
+class PodmanServiceError(Exception):
+    pass
+
+
 # Kubernetes Exceptions
 class KubernetesConfigMapError(Exception):
     pass

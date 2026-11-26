@@ -11,6 +11,7 @@ DEFAULTS = {
     "shared_cds": SharedCollisionDomainsOption.NOT_SHARED,
     "api_socket_url": None,
     "network_plugin": "katharanp_vde",
+    "transient_store": False
 }
 
 AVAILABLE_NETWORK_PLUGINS = ("katharanp_vde", "katharanp")
@@ -18,7 +19,7 @@ AVAILABLE_NETWORK_PLUGINS = ("katharanp_vde", "katharanp")
 
 class PodmanSettingsAddon(SettingsAddon):
     __slots__ = ['hosthome_mount', 'shared_mount', 'image_update_policy', 'shared_cds', 'api_socket_url',
-                 'network_plugin']
+                 'network_plugin', 'transient_store']
 
     def __init__(self) -> None:
         self.hosthome_mount: bool = False
@@ -31,6 +32,9 @@ class PodmanSettingsAddon(SettingsAddon):
         self.api_socket_url: Optional[str] = None
         # Name of the netavark plugin (driver) used to create the collision domains.
         self.network_plugin: str = "katharanp_vde"
+        # If True (Linux only, and only without `api_socket_url`), Kathara uses its own Podman service, which
+        # keeps the containers state in RAM (`--transient-store`): devices do not survive a reboot.
+        self.transient_store: bool = False
 
     def __setattr__(self, name: str, value: Any) -> None:
         if name == 'network_plugin' and value not in AVAILABLE_NETWORK_PLUGINS:
@@ -46,5 +50,6 @@ class PodmanSettingsAddon(SettingsAddon):
             'image_update_policy': self.image_update_policy,
             'shared_cds': self.shared_cds,
             'api_socket_url': self.api_socket_url,
-            'network_plugin': self.network_plugin
+            'network_plugin': self.network_plugin,
+            'transient_store': self.transient_store
         }

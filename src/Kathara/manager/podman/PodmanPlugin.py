@@ -4,16 +4,16 @@ import json
 import logging
 import os
 import shutil
+import subprocess
 import sys
 import tarfile
 import tempfile
 from typing import Optional
-import subprocess
-from podman.client import get_runtime_dir
 
+from .PodmanService import PodmanService, run_user_systemctl
 from .PodmanVM import PodmanVM
 from ... import utils
-from ...exceptions import PodmanPluginError
+from ...exceptions import PodmanPluginError, PodmanServiceError
 from ...setting.Setting import Setting
 import requests
 
@@ -71,6 +71,14 @@ class PodmanPlugin(object):
         changed = self._ensure_plugin_dir_configured() or changed
         if changed:
             self._restart_podman_service()
+            if PodmanService.in_use():
+                # Checked first: without the transient store the unit does not exist, and `try-restart` fails.
+                try:
+                    PodmanService().restart()
+                except PodmanServiceError as e:
+                    raise PodmanPluginError(
+                        f"Cannot restart the Kathara Podman service to load the Kathara network plugin: {e}"
+                    )
 
     def _installed_version(self) -> Optional[str]:
         """Return the version of the installed plugin, or None if it is missing or broken.
@@ -267,27 +275,14 @@ class PodmanPlugin(object):
         Raises:
             PodmanPluginError: If the service cannot be restarted.
         """
-        systemctl = shutil.which("systemctl")
-        if systemctl is None:
+        logging.debug("Restarting the Podman API service...")
+        try:
+            result = run_user_systemctl(["try-restart", "podman.service"])
+        except PodmanServiceError:
             raise PodmanPluginError(
                 "Cannot restart the Podman service to load the Kathara network plugin: systemctl not found. "
                 "Restart the Podman API service manually and run Kathara again."
             )
-
-        uid, gid = os.getuid(), os.getgid()
-        runtime_dir = get_runtime_dir()
-        env = {
-            **os.environ,
-            "XDG_RUNTIME_DIR": runtime_dir,
-            "DBUS_SESSION_BUS_ADDRESS": f"unix:path={runtime_dir}/bus",
-        }
-
-        logging.debug("Restarting the Podman API service...")
-        # systemd ignores the session environment in a setuid context (uid != euid):
-        # run systemctl entirely as the real user, who owns the user service manager.
-        result = subprocess.run([systemctl, "--user", "try-restart", "podman.service"],
-                                capture_output=True, text=True, timeout=30,
-                                user=uid, group=gid, env=env)
         if result.returncode != 0:
             raise PodmanPluginError(
                 f"Cannot restart the Podman service to load the Kathara network plugin: {result.stderr.strip()}"

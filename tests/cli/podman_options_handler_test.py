@@ -23,13 +23,19 @@ def _build_menu():
     with mock.patch("Kathara.setting.Setting.Setting.get_instance") as mock_get_instance:
         mock_get_instance.return_value = Mock(hosthome_mount=False, shared_mount=True,
                                               image_update_policy='Prompt', shared_cds=1,
-                                              api_socket_url=None, network_plugin='katharanp_vde')
+                                              api_socket_url=None, network_plugin='katharanp_vde',
+                                              transient_store=False)
         handler.add_items(menu, MenuFormatBuilder())
     return menu
 
 
+def _service_menu(menu):
+    return next(item for item in menu.items if item.get_text() == "Podman Service").get_submenu()
+
+
 def _item_by_text(menu, text):
-    return next(item for item in menu.items if item.get_text() == text)
+    items = list(menu.items) + list(_service_menu(menu).items)
+    return next(item for item in items if item.get_text() == text)
 
 
 def test_factory_creates_podman_options_handler():
@@ -47,8 +53,31 @@ def test_add_items_appends_expected_items():
         "Automatically mount /shared on startup",
         "Podman Image Update Policy",
         "Enable Shared Collision Domains",
-        "Configure a custom local Podman socket",
+        "Podman Service",
     ]
+
+
+def test_podman_service_submenu_groups_socket_and_transient_store():
+    menu = _build_menu()
+    service_menu = _service_menu(menu)
+
+    assert service_menu.parent is menu
+    assert [item.get_text() for item in service_menu.items] == [
+        "Configure a custom local Podman socket",
+        "Use a dedicated Podman service with a transient store",
+    ]
+    for item in service_menu.items:
+        assert item.get_submenu().parent is service_menu
+
+
+def test_transient_store_submenu_choices():
+    menu = _build_menu()
+
+    item = _item_by_text(menu, "Use a dedicated Podman service with a transient store")
+    choices = item.get_submenu().items
+
+    assert [choice.get_text() for choice in choices] == ["Yes", "No"]
+    assert [choice.args for choice in choices] == [["transient_store", True], ["transient_store", False]]
 
 
 def test_network_plugin_submenu_choices():
