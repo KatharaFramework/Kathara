@@ -1221,13 +1221,13 @@ class PodmanMachine(object):
             APIError: If the Podman APIs return any other error.
         """
         try:
-            self.libpodCompat.remove_container(container.id)
+            self.libpodCompat.remove_container(container.id, timeout=timeout)
         except APIError as e:
             if ROOTLESS_NETNS_KILL_ERROR not in str(e):
                 raise
             logging.warning("Podman could not stop its rootless network process (a known AppArmor issue "
                             "on some distributions): the device is removed anyway.")
             try:
-                self.libpodCompat.remove_container(container.id)
+                self.libpodCompat.remove_container(container.id, timeout=timeout)
             except NotFound:
                 pass

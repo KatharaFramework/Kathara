@@ -1,6 +1,7 @@
 import json
 import struct
 import sys
+from unittest import mock
 from unittest.mock import Mock
 
 import pytest
@@ -279,9 +280,9 @@ def test_inspect_remote_manifest_raises_on_error():
 
     with pytest.raises(APIError):
         libpod.inspect_remote_manifest("docker.io/kathara/missing:latest")
-
+        
 def test_remove_container_kills_at_once():
-    client = Mock()
+    client = mock.Mock()
     compat = LibpodCompat(client)
 
     compat.remove_container("abc")
