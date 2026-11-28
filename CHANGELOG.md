@@ -2,15 +2,6 @@
 
 All notable changes to Kathará are documented in this file.
 
-## [Unreleased]
-
-### Added
-- (Podman) Add the `transient_store` setting (Linux only): Kathará runs its own Podman service (`kathara-podman.socket` and `kathara-podman.service` systemd user units) with `--transient-store`, on a separate storage in `~/.local/share/kathara/podman`, so a reboot never leaves stale devices behind. The storage left over by the previous boot is repaired once per boot and on `kathara wipe`. Devices are not kept across reboots and images are downloaded again into the Kathará storage. `api_socket_url`, if set, takes precedence
-- (Podman) Disable the dedicated Podman service automatically when `transient_store` is turned off, unless it still has devices. Its storage is kept
-
-### Changed
-- (Podman) Group the custom Podman socket and `transient_store` options of the `settings` menu in a single "Podman Service" submenu
-
 ## [3.9.0] - 2026-11-12
 
 ### Added
