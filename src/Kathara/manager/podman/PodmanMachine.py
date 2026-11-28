@@ -106,7 +106,8 @@ STARTUP_COMMANDS = [
     # In this way, they can be overwritten by custom user files.
     "umount /etc/resolv.conf",
     "umount /etc/hosts",
-
+    ": > /etc/resolv.conf",
+    ": > /etc/hosts",
     # Copy the machine folder (if present) from the hostlab directory into the root folder of the container
     # In this way, files are all replaced in the container root folder
     "if [ -d \"/hostlab/{machine_name}\" ]; then "
