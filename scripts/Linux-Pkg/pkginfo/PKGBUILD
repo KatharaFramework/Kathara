@@ -8,8 +8,9 @@ license=('GPL3')
 install="kathara.install"
 changelog="kathara.changelog"
 makedepends=(
-	'python'
+    'python'
     'chrpath'
+    'patchelf'
     'ruby-ronn-ng'
 )
 optdepends=(
@@ -51,6 +52,13 @@ package() {
 
   install -d $pkgdir/usr/lib/$pkgname
   cp -r $srcdir/Kathara-$pkgver/src/kathara.dist/kathara/_internal $pkgdir/usr/lib/$pkgname/_internal
+  find "$pkgdir/usr/lib/$pkgname/_internal" -type f -name '*.so*' -exec sh -c '
+    for f in "$@"; do
+        if readelf -h "$f" >/dev/null 2>&1; then
+            patchelf --set-rpath "/usr/lib/kathara/_internal" "$f"
+        fi
+    done
+' _ {} +
   find $pkgdir/usr/lib/$pkgname/_internal -type f -exec chmod 644 {} \;
   install -p -m 2755 -g 962 $srcdir/Kathara-$pkgver/src/kathara.dist/kathara/kathara $pkgdir/usr/lib/$pkgname/
   install -d -m 755 $pkgdir/usr/bin
