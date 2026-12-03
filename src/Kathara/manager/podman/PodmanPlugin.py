@@ -18,7 +18,7 @@ from ...setting.Setting import Setting
 import requests
 
 PLUGIN_NAME = "katharanp_vde"                  # = driver name = executable name
-PLUGIN_VERSION = "v0.1.5"                       # plugin release this Kathará version expects
+PLUGIN_VERSION = "v0.1.6"                       # plugin release this Kathará version expects
 SUPPORTED_ARCHITECTURES = {"amd64", "arm64"}    # architectures with a published plugin bundle
 RELEASE_URL = ("https://github.com/oligiochi/katharanp-netavark/releases/download/"
                "{version}/katharanp-netavark-{version}-linux-{arch}.tar.gz")
