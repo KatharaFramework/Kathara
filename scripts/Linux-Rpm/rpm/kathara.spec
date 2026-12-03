@@ -15,6 +15,8 @@ testing production networks in a sandbox environment, or developing
 new network protocols.
 
 %global debug_package %{nil}
+%global __provides_exclude_from ^%{_libdir}/kathara/_internal/.*$
+%global __requires_exclude_from ^%{_libdir}/kathara/_internal/.*$
 
 %prep
 %autosetup
@@ -33,6 +35,13 @@ rm -rf %{buildroot}
 install -d %{buildroot}%{_libdir}/kathara
 cp -r %{_builddir}/%{buildsubdir}/src/kathara.dist/kathara/_internal %{buildroot}%{_libdir}/kathara/_internal
 find %{buildroot}%{_libdir}/kathara/_internal -type f -exec chmod 644 {} \;
+find %{buildroot}%{_libdir}/kathara/_internal -type f -name '*.so*' -exec sh -c '
+    for f in "$@"; do
+        if readelf -h "$f" >/dev/null 2>&1; then
+            patchelf --set-rpath "%{_libdir}/kathara/_internal" "$f"
+        fi
+    done
+' _ {} +
 install -p -m 2755 -g 962 %{_builddir}/%{buildsubdir}/src/kathara.dist/kathara/kathara %{buildroot}%{_libdir}/kathara/
 install -d -m 755 %{buildroot}%{_bindir}
 ln -sf %{_libdir}/kathara/kathara %{buildroot}%{_bindir}/kathara
