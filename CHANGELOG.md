@@ -11,6 +11,7 @@ All notable changes to Kathará are documented in this file.
 
 ### Changed
 - (Docker) Remove devices that fail to start (#399)
+- Switch default image to `kathara/core`
 
 ### Deprecated
 - `lab.ext` is deprecated in favor of `lab.links`
