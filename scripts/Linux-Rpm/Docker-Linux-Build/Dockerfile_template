@@ -15,8 +15,8 @@ RUN dnf install -y rubygem-rails \
     rpm-sign \
     patchelf \
     pip \
-    python3.13 \
-    python3.13-devel
+    python3.15 \
+    python3.15-devel
 
 RUN gem install ronn-ng
 

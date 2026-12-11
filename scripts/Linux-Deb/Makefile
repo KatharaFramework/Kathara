@@ -58,23 +58,13 @@ clean-output-folder:
 
 copy-debian-folder:
 	cp -r debian Output/kathara-$(VERSION)/
-	if [ -z "$$(which python3.14)" ] ; then \
-		sed -i 's|python3.14 (>= 3.14.0)|python3.13 (>= 3.13.0)|g' Output/kathara-$(VERSION)/debian/control ; \
-		sed -i 's|python3.14-dev (>= 3.14.0)|python3.13-dev (>= 3.13.0)|g' Output/kathara-$(VERSION)/debian/control ; \
-		sed -i 's|python3.14-venv (>= 3.14.0)|python3.13-venv (>= 3.13.0)|g' Output/kathara-$(VERSION)/debian/control ; \
-		sed -i 's|python3.14|python3.13|g' Output/kathara-$(VERSION)/debian/rules   ; \
-	fi
 	$(CHANGELOG_CMD) > Output/kathara-$(VERSION)/debian/changelog
 
 changelog:
 	@$(CHANGELOG_CMD)
 
 venv:
-	if [ -z "$$(which python3.14)" ] ; then \
-		python3.13 -m venv /root/py-build-env ; \
-	else \
-		python3.14 -m venv /root/py-build-env ; \
-	fi
+	python3.15 -m venv /root/py-build-env
 
 build-man: copy-debian-folder
 	cd ../../docs && make roff-build

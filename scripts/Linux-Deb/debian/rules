@@ -9,9 +9,9 @@ override_dh_auto_clean:
 	find . | grep -E "(__pycache__|\.pyc|\.pyo)$$" | xargs rm -rf
 
 override_dh_auto_configure:
-	python3.14 -m venv $(CURDIR)/venv
-	$(CURDIR)/venv/bin/python3.14 -m pip install -r $(CURDIR)/requirements.txt
-	$(CURDIR)/venv/bin/python3.14 -m pip install pyinstaller
+	python3.15 -m venv $(CURDIR)/venv
+	$(CURDIR)/venv/bin/python3.15 -m pip install -r $(CURDIR)/requirements.txt
+	$(CURDIR)/venv/bin/python3.15 -m pip install pyinstaller
 
 override_dh_auto_build:
 	$(CURDIR)/venv/bin/pyinstaller --distpath=./kathara.dist --workpath=./kathara.build kathara.spec
