@@ -149,12 +149,9 @@ jobs:
           SIGNED_DIR: ${{ runner.temp }}/rpm-signed
         run: |
           set -euo pipefail
-          command -v rpmsign >/dev/null 2>&1 || {
-            sudo apt-get update -qq && sudo apt-get install -y -qq rpm
-          }
           rm -rf "$SIGNED_DIR" && mkdir -p "$SIGNED_DIR"
           cp scripts/Linux-Rpm/Output/${{ matrix.arch }}/*.rpm "$SIGNED_DIR"/
-          make -C scripts/Linux-Rpm sign RPM_DIR="$SIGNED_DIR"
+          make -C scripts/Linux-Rpm docker-sign_${{ matrix.release }} RPM_DIR="$SIGNED_DIR"
 
       # archive: false uploads the bare file (no zip); the artifact is named after the file, so the glob must match exactly one.
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a   #v7.0.1
