@@ -192,9 +192,10 @@ jobs:
           VERSION: ${{ needs.version.outputs.version }}
           AUR_NAME:  ${{ vars.AUR_NAME || 'user' }}
           AUR_EMAIL: ${{ vars.AUR_EMAIL || 'contact@kathara.org' }}
+          AUR_KEY:   ${{ secrets.AUR_SSH_KEY }}
         run: |
           cd scripts/Linux-Pkg
-          make allRemote AUR_KEY="${{ secrets.AUR_SSH_KEY || 'you_are_not_supposed_to_see_me' }}"
+          make allRemote
 
           {
             echo "### AUR publish triggered"

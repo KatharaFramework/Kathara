@@ -1,12 +1,12 @@
 # Compiling Kathara for Linux (PKG) and Deploying on AUR
 
 1. Check the Kathara version number in `src/Kathara/version.py`. The `Makefile` does not hold the version: pass the same one to `make` as `VERSION=x.y.z`.
-2. Set your [AUR](https://aur.archlinux.org/) username and e-mail into the `Makefile`.
-3. Run `make allRemote VERSION=x.y.z`. This will:
+2. Export the private SSH key authorized on your [AUR](https://aur.archlinux.org/) account, e.g. `export AUR_KEY="$(cat ~/.ssh/aur_key)"`.
+3. Run `make allRemote VERSION=x.y.z AUR_NAME=<aur-username> AUR_EMAIL=<email>`. This will:
     1. Create a proper Docker image for the build environment
     2. Run a Docker container with the image built above.
     3. Pack the source code and all its dependencies.
-    4. Push the new version on AUR. Your local SSH key (stored in `~/.ssh`) will be used to push, be sure to be authorized on AUR.
+    4. Push the new version on AUR using the key in `AUR_KEY` (nothing is pushed if AUR already has this version).
     5. Automatically remove the Docker container.
 
 # Compiling Kathara for Linux (PKG) locally
