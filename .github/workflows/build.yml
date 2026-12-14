@@ -73,10 +73,10 @@ jobs:
           - { os: ubuntu, distro: jammy,    arch: arm64, runs-on: [ self-hosted, ARM64] }
           - { os: ubuntu, distro: noble,    arch: amd64, runs-on: [ self-hosted, x64  ] }
           - { os: ubuntu, distro: noble,    arch: arm64, runs-on: [ self-hosted, ARM64] }
-          - { os: ubuntu, distro: questing, arch: amd64, runs-on: [ self-hosted, x64  ] }
-          - { os: ubuntu, distro: questing, arch: arm64, runs-on: [ self-hosted, ARM64] }
           - { os: ubuntu, distro: resolute, arch: amd64, runs-on: [ self-hosted, x64  ] }
           - { os: ubuntu, distro: resolute, arch: arm64, runs-on: [ self-hosted, ARM64] }
+          - { os: ubuntu, distro: stonking, arch: amd64, runs-on: [ self-hosted, x64 ] }
+          - { os: ubuntu, distro: stonking, arch: arm64, runs-on: [ self-hosted, ARM64 ] }
           - { os: debian, distro: bookworm, arch: amd64, runs-on: [ self-hosted, x64  ] }
           - { os: debian, distro: bookworm, arch: arm64, runs-on: [ self-hosted, ARM64] }
           - { os: debian, distro: trixie,   arch: amd64, runs-on: [ self-hosted, x64  ] }

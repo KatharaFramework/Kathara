@@ -235,3 +235,18 @@ jobs:
             echo "- Release: \`$VERSION\`"
             echo "- Package: [Kathara PyPI](https://pypi.org/project/kathara/$VERSION/)"
           } >> "$GITHUB_STEP_SUMMARY"
+
+  publish-homebrew:
+    name: Update Homebrew Cask
+    runs-on: self-hosted
+    needs: [gate, version]
+    if: needs.gate.outputs.proceed == 'true'
+    steps:
+      - name: Dispatch to homebrew-kathara
+        env:
+          GH_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          gh api repos/KatharaFramework/homebrew-kathara/dispatches \
+            -f event_type=kathara-release \
+            -f "client_payload[version]=$VERSION"
