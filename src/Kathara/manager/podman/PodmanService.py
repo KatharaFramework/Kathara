@@ -13,6 +13,14 @@ from ...setting.Setting import Setting
 SOCKET_UNIT = "kathara-podman.socket"
 SERVICE_UNIT = "kathara-podman.service"
 CLEANUP_UNIT = "kathara-podman-cleanup.service"
+# Podman keeps the conmon of every API exec session alive for this many seconds after the command ends
+# (300 by default), so that clients can read its exit code. Kathara reads it as soon as the output ends.
+EXIT_COMMAND_DELAY = 10
+CONF_OVERRIDE = (
+    "# Managed by Kathara: do not edit.\n"
+    "[engine]\n"
+    f"exit_command_delay = {EXIT_COMMAND_DELAY}\n"
+)
 
 
 def _user_env() -> Dict[str, str]:
@@ -87,6 +95,14 @@ class PodmanService(object):
         return os.path.join(data_home, "kathara", "podman")
 
     @staticmethod
+    def conf_override_path() -> str:
+        """Return the path of the containers.conf override of the Kathara Podman service (exit_command_delay).
+
+        It is next to the storage, not inside it: the storage directory belongs to Podman.
+        """
+        return os.path.join(os.path.dirname(PodmanService.graph_root()), "podman-containers.conf")
+
+    @staticmethod
     def _podman() -> str:
         podman = shutil.which("podman")
         if podman is None:
@@ -119,6 +135,7 @@ class PodmanService(object):
     def units(self) -> Dict[str, str]:
         """Return the content of the systemd user units, keyed by file name."""
         podman_args = self._podman_args("%t", for_unit=True)
+        conf_override = self.conf_override_path().replace("%", "%%").replace("$", "$$")
 
         socket = (
             "# Managed by Kathara: do not edit.\n"
@@ -156,20 +173,26 @@ class PodmanService(object):
             "Delegate=true\n"
             "Type=exec\n"
             "KillMode=process\n"
+            f'Environment="CONTAINERS_CONF_OVERRIDE={conf_override}"\n'
             f"ExecStart={self._exec(podman_args + ['system', 'service'])}\n"
         )
         return {SOCKET_UNIT: socket, SERVICE_UNIT: service, CLEANUP_UNIT: cleanup}
 
+    def _files(self) -> Dict[str, str]:
+        """Return the files managed by Kathara for its Podman service, keyed by absolute path."""
+        unit_dir = self.unit_dir()
+        files = {os.path.join(unit_dir, name): content for name, content in self.units().items()}
+        files[self.conf_override_path()] = CONF_OVERRIDE
+        return files
+
     def _write_units(self) -> bool:
-        """Write the units whose content changed (atomically).
+        """Write the units and the containers.conf override whose content changed (atomically).
 
         Returns:
-            bool: True if at least one unit was written.
+            bool: True if at least one file was written.
         """
-        unit_dir = self.unit_dir()
         changed = False
-        for name, content in self.units().items():
-            path = os.path.join(unit_dir, name)
+        for path, content in self._files().items():
             try:
                 with open(path) as f:
                     if f.read() == content:
@@ -177,8 +200,8 @@ class PodmanService(object):
             except FileNotFoundError:
                 pass
 
-            logging.debug(f"Writing systemd user unit `{path}`...")
-            os.makedirs(unit_dir, exist_ok=True)
+            logging.debug(f"Writing `{path}`...")
+            os.makedirs(os.path.dirname(path), exist_ok=True)
             tmp = path + ".tmp"
             with open(tmp, "w") as f:
                 f.write(content)

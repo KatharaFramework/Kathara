@@ -7,7 +7,8 @@ import pytest
 sys.path.insert(0, './')
 
 from src.Kathara.exceptions import PodmanServiceError
-from src.Kathara.manager.podman.PodmanService import PodmanService, SOCKET_UNIT, SERVICE_UNIT, CLEANUP_UNIT
+from src.Kathara.manager.podman.PodmanService import PodmanService, SOCKET_UNIT, SERVICE_UNIT, CLEANUP_UNIT, \
+    CONF_OVERRIDE, EXIT_COMMAND_DELAY
 
 MODULE = "src.Kathara.manager.podman.PodmanService"
 
@@ -76,6 +77,30 @@ def test_units_escape_systemd_specifiers(monkeypatch, tmp_path):
     assert "%t/kathara/podman-run" in service
 
 
+def test_units_service_uses_the_conf_override(user_env):
+    units = PodmanService().units()
+    override = user_env / "data" / "kathara" / "podman-containers.conf"
+
+    assert f'Environment="CONTAINERS_CONF_OVERRIDE={override}"' in units[SERVICE_UNIT]
+    assert "CONTAINERS_CONF_OVERRIDE" not in units[CLEANUP_UNIT]
+    assert "CONTAINERS_CONF_OVERRIDE" not in units[SOCKET_UNIT]
+
+
+def test_conf_override_path_is_next_to_the_storage(user_env):
+    assert PodmanService.conf_override_path() == str(user_env / "data" / "kathara" / "podman-containers.conf")
+
+
+def test_conf_override_content():
+    assert "[engine]" in CONF_OVERRIDE
+    assert f"exit_command_delay = {EXIT_COMMAND_DELAY}" in CONF_OVERRIDE
+
+
+def test_units_escape_systemd_specifiers_in_the_conf_override(monkeypatch, tmp_path):
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "100%"))
+    service = PodmanService().units()[SERVICE_UNIT]
+    assert f'Environment="CONTAINERS_CONF_OVERRIDE={tmp_path}/100%%/kathara/podman-containers.conf"' in service
+
+
 def test_socket_url():
     assert PodmanService.socket_url() == "unix:///run/user/1000/kathara/podman.sock"
 
@@ -90,6 +115,7 @@ def test_ensure_running_first_and_second_run(user_env, mock_run):
     unit_dir = user_env / "config" / "systemd" / "user"
     for name, content in service.units().items():
         assert (unit_dir / name).read_text() == content
+    assert (user_env / "data" / "kathara" / "podman-containers.conf").read_text() == CONF_OVERRIDE
     assert _commands(mock_run) == [
         ["/usr/bin/systemctl", "--user", "daemon-reload"],
         ["/usr/bin/systemctl", "--user", "enable", "--now", SOCKET_UNIT],
@@ -260,3 +286,17 @@ def test_in_use(monkeypatch, overrides, platform, expected):
     monkeypatch.setattr(f"{MODULE}.sys.platform", platform)
     with mock.patch("src.Kathara.setting.Setting.Setting.get_instance", return_value=_setting_mock(**overrides)):
         assert PodmanService.in_use() is expected
+
+
+def test_ensure_running_restarts_when_only_the_conf_override_changes(user_env, mock_run):
+    service = PodmanService()
+    service.ensure_running()
+    override = user_env / "data" / "kathara" / "podman-containers.conf"
+    override.write_text("[engine]\nexit_command_delay = 300\n")
+    mock_run.reset_mock()
+
+    service.ensure_running()
+
+    assert override.read_text() == CONF_OVERRIDE
+    assert ["/usr/bin/systemctl", "--user", "daemon-reload"] in _commands(mock_run)
+    assert ["/usr/bin/systemctl", "--user", "try-restart", SERVICE_UNIT] in _commands(mock_run)
