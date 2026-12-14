@@ -497,7 +497,6 @@ class PodmanMachine(object):
             APIError: If the Podman APIs return an error, including when the network plugin fails
                 to apply an interface sysctl.
         """
-        machine.api_object.reload()
         attached_networks = machine.api_object.attrs.get("NetworkSettings", {}).get("Networks", {})
 
         if interface.link.api_object.name not in attached_networks:
