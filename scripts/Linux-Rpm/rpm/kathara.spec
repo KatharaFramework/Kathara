@@ -33,7 +33,7 @@ rm -rf %{buildroot}
 install -d %{buildroot}%{_libdir}/kathara
 cp -r %{_builddir}/%{buildsubdir}/src/kathara.dist/kathara/_internal %{buildroot}%{_libdir}/kathara/_internal
 find %{buildroot}%{_libdir}/kathara/_internal -type f -exec chmod 644 {} \;
-install -p -m 2755 -g 962 %{_builddir}/%{buildsubdir}/src/kathara.dist/kathara/kathara %{buildroot}%{_libdir}/kathara/
+install -p -m 755 %{_builddir}/%{buildsubdir}/src/kathara.dist/kathara/kathara %{buildroot}%{_libdir}/kathara/
 install -d -m 755 %{buildroot}%{_bindir}
 ln -sf %{_libdir}/kathara/kathara %{buildroot}%{_bindir}/kathara
 install -d -m 755 %{buildroot}%{_mandir}
@@ -48,10 +48,10 @@ install -p -m 644 %{_builddir}/%{buildsubdir}/kathara.bash-completion %{buildroo
 %{_bindir}/kathara
 
 %post
-if [ $(getent group docker) ]; then
-    chown root:docker %{_libdir}/kathara/kathara
+if getent group docker > /dev/null; then
+    chgrp docker %{_libdir}/kathara/kathara
+    chmod g+s %{_libdir}/kathara/kathara
 fi
-chmod g+s %{_libdir}/kathara/kathara
 chgrp --reference=%{_libdir}/kathara/kathara %{_libdir}/kathara/_internal
 
 %preun
