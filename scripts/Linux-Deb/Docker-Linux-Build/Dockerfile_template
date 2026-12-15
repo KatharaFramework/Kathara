@@ -54,7 +54,17 @@ RUN (DEBIAN_FRONTEND=noninteractive apt install -y \
 	python3.15-dev \
 	python3.15-venv \
 	python3-pip) || \
-	(echo "no python3.15...?" && exit 1)
+    (DEBIAN_FRONTEND=noninteractive apt -o DPkg::options::="--force-overwrite" install -y \
+	python3.14 \
+	python3.14-dev \
+	python3.14-venv \
+	python3-pip) || \
+    (DEBIAN_FRONTEND=noninteractive apt -o DPkg::options::="--force-overwrite" install -y \
+	python3.13 \
+	python3.13-dev \
+	python3.13-venv \
+	python3-pip) || \
+	(echo "no python...?" && exit 1)
 
 RUN gem install ronn-ng
 
