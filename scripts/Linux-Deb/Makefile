@@ -3,6 +3,8 @@
 VERSION?=__KATHARA_VERSION__
 DEBIAN_PACKAGE_VERSION=1
 OS?=ubuntu
+# Newest Python available in the build image. debian/control and debian/rules are written for the first one.
+PYTHON_BIN=python$(firstword $(foreach v,3.15 3.14 3.13,$(if $(shell which python$(v)),$(v))))
 
 CHANGELOG_CMD = test -s ../../CHANGELOG.md && \
 	{ grep -q '^\#\# \[$(VERSION)\]' ../../CHANGELOG.md || printf '\#\# [$(VERSION)] - %s\n- Development build\n' "$$(date -u +%F)"; cat ../../CHANGELOG.md; } \
@@ -58,23 +60,14 @@ clean-output-folder:
 
 copy-debian-folder:
 	cp -r debian Output/kathara-$(VERSION)/
-	if [ -z "$$(which python3.14)" ] ; then \
-		sed -i 's|python3.14 (>= 3.14.0)|python3.13 (>= 3.13.0)|g' Output/kathara-$(VERSION)/debian/control ; \
-		sed -i 's|python3.14-dev (>= 3.14.0)|python3.13-dev (>= 3.13.0)|g' Output/kathara-$(VERSION)/debian/control ; \
-		sed -i 's|python3.14-venv (>= 3.14.0)|python3.13-venv (>= 3.13.0)|g' Output/kathara-$(VERSION)/debian/control ; \
-		sed -i 's|python3.14|python3.13|g' Output/kathara-$(VERSION)/debian/rules   ; \
-	fi
+	sed -i -E 's/python3\.15(-dev|-venv)? \(>= 3\.15\.0\)/$(PYTHON_BIN)\1 (>= $(PYTHON_BIN:python%=%).0)/; s/python3\.15/$(PYTHON_BIN)/g' Output/kathara-$(VERSION)/debian/control Output/kathara-$(VERSION)/debian/rules
 	$(CHANGELOG_CMD) > Output/kathara-$(VERSION)/debian/changelog
 
 changelog:
 	@$(CHANGELOG_CMD)
 
 venv:
-	if [ -z "$$(which python3.14)" ] ; then \
-		python3.13 -m venv /root/py-build-env ; \
-	else \
-		python3.14 -m venv /root/py-build-env ; \
-	fi
+	$(PYTHON_BIN) -m venv /root/py-build-env
 
 build-man: copy-debian-folder
 	cd ../../docs && make roff-build
