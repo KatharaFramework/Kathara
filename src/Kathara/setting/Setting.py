@@ -43,6 +43,9 @@ class Setting(object):
                  'device_prefix', 'debug_level', 'print_startup_log', 'enable_ipv6', 'volume_mount_policy',
                  'last_checked', 'addons']
 
+    # Settings that cannot be overwritten
+    PROTECTED_SETTINGS: List[str] = ['terminal', 'volume_mount_policy']
+
     __instance: Setting = None
 
     @staticmethod
@@ -111,11 +114,21 @@ class Setting(object):
                     raise SettingsError("Not a valid JSON.")
 
             for name, value in settings.items():
+                if name in self.PROTECTED_SETTINGS and path is not None:
+                    logging.warning(f"Setting `{name}` is protected. Ignoring it.")
+                    continue
+
                 if hasattr(self, name):
                     setattr(self, name, value)
 
             self.load_settings_addon()  # Manager may be changed with loaded settings, reload addon
-            self.addons.load(settings)  # Load values into the addon object
+            self.addons.load(settings, check_protected=path is not None)  # Load values into the addon object
+
+            if path is not None:
+                # We loaded the settings from another path, run the checks
+                self.check()
+                self.check_image(self.image)
+                self.check_terminal(self.terminal)
 
     def save_to_disk(self, path: Optional[str] = None) -> None:
         """Saves settings to a kathara.conf file in the specified path on disk.

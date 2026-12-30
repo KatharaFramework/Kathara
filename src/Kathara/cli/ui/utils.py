@@ -174,7 +174,7 @@ def open_machine_terminal(machine) -> None:
                          )
 
     def osx_connect() -> None:
-        cd_to_lab_path = "cd \"%s\" &&" % machine.lab.fs_path() if machine.lab.has_host_path() else ""
+        cd_to_lab_path = "cd %s &&" % shlex.quote(machine.lab.fs_path()) if machine.lab.has_host_path() else ""
         complete_osx_command = "%s clear && %s && exit" % (cd_to_lab_path, connect_command)
 
         if terminal == "TMUX":

@@ -1,4 +1,4 @@
-from typing import Optional, Dict, Any
+from typing import Optional, Dict, Any, List
 
 from ...foundation.setting.SettingsAddon import SettingsAddon
 
@@ -15,6 +15,9 @@ DEFAULT_DOCKER_CONFIG_JSON_PATH = "~/.docker/config.json"
 
 class KubernetesSettingsAddon(SettingsAddon):
     __slots__ = ['api_server_url', 'api_token', 'host_shared', 'image_pull_policy', 'docker_config_json']
+
+    # Settings that cannot be overwritten
+    PROTECTED_SETTINGS: List[str] = ['api_server_url', 'api_token', 'docker_config_json']
 
     def __init__(self) -> None:
         self.api_server_url: Optional[str] = None
