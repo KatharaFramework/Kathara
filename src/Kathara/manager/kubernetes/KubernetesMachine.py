@@ -1,3 +1,4 @@
+import chardet
 import hashlib
 import json
 import logging
@@ -10,16 +11,14 @@ import tarfile
 import tempfile
 import threading
 import uuid
-from multiprocessing.dummy import Pool
-from typing import Optional, Set, List, Union, Generator, Tuple, Dict, Any
-
-import chardet
 from kubernetes import client
 from kubernetes.client.api import apps_v1_api
 from kubernetes.client.api import core_v1_api
 from kubernetes.client.rest import ApiException
 from kubernetes.stream import stream
 from kubernetes.watch import watch
+from multiprocessing.dummy import Pool
+from typing import Optional, Set, List, Union, Generator, Tuple, Dict, Any
 
 from .KubernetesConfigMap import KubernetesConfigMap
 from .KubernetesNamespace import KubernetesNamespace
@@ -28,7 +27,7 @@ from .stats.KubernetesMachineStats import KubernetesMachineStats
 from ... import utils
 from ...event.EventDispatcher import EventDispatcher
 from ...exceptions import MachineAlreadyExistsError, MachineNotReadyError, MachineNotRunningError, MachineBinaryError, \
-    InvocationError, MountDeniedError
+    MachineRetrieveError, InvocationError, MountDeniedError
 from ...model.Lab import Lab
 from ...model.Machine import Machine
 from ...setting.Setting import Setting
@@ -978,7 +977,10 @@ class KubernetesMachine(object):
 
             # Now, we need to extract the tmp tar file into the destination folder
             with tarfile.open(fileobj=temp_file, mode='r') as tar_file:
-                tar_file.extractall(path=dst)
+                try:
+                    utils.safe_tar_extractall(tar_file, dst)
+                except tarfile.TarError as e:
+                    raise MachineRetrieveError(machine_name, src) from e
 
     def get_machines_api_objects_by_filters(self, lab_hash: str = None, machine_name: str = None) -> List[client.V1Pod]:
         """Return the List of Kubernetes Pods.
