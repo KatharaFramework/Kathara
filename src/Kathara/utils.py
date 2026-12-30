@@ -4,22 +4,23 @@ import importlib
 import io
 import logging
 import math
+import os
 import re
 import shutil
 import sys
 import tarfile
 import tempfile
 import unicodedata
-from binaryornot.check import is_binary
 from io import BytesIO
 from itertools import islice
 from multiprocessing import cpu_count
 from platform import node, machine
 from sys import platform as _platform
+from types import ModuleType
 from typing import Any, Optional, Match, Generator, List, Callable, Union, Dict, Iterable, Tuple
 
-import os
-from types import ModuleType
+from binaryornot.check import is_binary
+
 from .exceptions import HostArchitectureError, InvocationError
 
 # Platforms constants definition.
@@ -36,12 +37,6 @@ RESERVED_MACHINE_NAMES: List[str] = ['shared', '_test']
 
 
 # Generic Functions
-def check_python_version() -> None:
-    if sys.version_info < (3, 12):
-        logging.critical("Python version should be at least 3.12")
-        sys.exit(1)
-
-
 def class_for_name(module_name: str, class_name: str) -> Any:
     m = importlib.import_module(module_name + "." + class_name)
     return getattr(m, class_name)
@@ -151,7 +146,7 @@ def safe_tar_extractall(tar_file: tarfile.TarFile, dst: str) -> None:
             raise tarfile.TarError
 
     tar_file.extractall(path=dst)
-    
+
 
 def parse_uint(value: Union[int, str], bit_size: int = 64) -> int:
     # bool is a subclass of int, but True/False are not meaningful integer values

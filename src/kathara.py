@@ -129,8 +129,6 @@ if __name__ == '__main__':
 
     register_cli_events()
 
-    utils.check_python_version()
-
     utils.exec_by_platform(PrivilegeHandler.get_instance().drop_effective_privileges, lambda: None, lambda: None)
 
     KatharaEntryPoint()
