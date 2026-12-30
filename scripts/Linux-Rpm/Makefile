@@ -64,7 +64,7 @@ prepare-man-pages:
 	cd ../../docs && make cleanall
 
 prepare-bash-completion:
-	python3.13 -m venv ~/py-build-env
+	python3.15 -m venv ~/py-build-env
 	~/py-build-env/bin/pip install --upgrade "setuptools<81.0.0"
 	~/py-build-env/bin/pip install -r ../autocompletion/requirements.txt
 	~/py-build-env/bin/python ../autocompletion/generate_autocompletion.py ~/rpmbuild/SOURCES/kathara-$(VERSION)/kathara.bash-completion
