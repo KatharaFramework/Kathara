@@ -19,6 +19,12 @@ docker-build_%: clean docker-build-image_%
 	docker run --rm -v `pwd`/../../:/opt/kathara -e VERSION="$(VERSION)" $(SET_ARCH) kathara/linux-build-rpm:$* /bin/bash -c \
 		"make build && { chown -R $(shell id -u):$(shell id -g) Output || true; } && make cleanbinary"
 
+# `make sign` inside the build container. RPM_DIR must be an absolute path.
+# -e without a value forwards the secrets from the environment, keeping them off the command line.
+docker-sign_%: docker-build-image_%
+	docker run --rm -v `pwd`/../../:/opt/kathara -v "$(RPM_DIR)":/rpms -e RPM_GPG_PRIVATE_KEY -e RPM_GPG_PASSPHRASE $(SET_ARCH) kathara/linux-build-rpm:$* /bin/bash -c \
+		"make sign RPM_DIR=/rpms && chown -R $(shell id -u):$(shell id -g) /rpms && chmod 644 /rpms/*.rpm"
+
 # The release-specific Dockerfile is fed to docker on stdin (-f -) instead of being written next to the template.
 # Nothing is created or deleted inside the working tree, so a failed build leaves no stray file behind and the target is safe to run on a dirty checkout.
 docker-build-image_%:
@@ -102,7 +108,7 @@ sign:
 		"%_gpg_name $$KEYID!" \
 		'%_gpg_digest_algo sha256' \
 		"%_gpg_passphrase_file $$HOME/passphrase" \
-		'%__gpg_sign_cmd %{__gpg} gpg --no-verbose --no-armor --no-secmem-warning --batch --pinentry-mode loopback --passphrase-file %{_gpg_passphrase_file} --digest-algo sha256 -u "%{_gpg_name}" -sbo %{__signature_filename} %{__plaintext_filename}' \
+		'%_gpg_sign_cmd_extra_args --batch --pinentry-mode loopback --passphrase-file %{_gpg_passphrase_file}' \
 		> "$$HOME/.rpmmacros"; \
 	for p in "$${pkgs[@]}"; do rpmsign --addsign "$$p"; done; \
 	mkdir "$$HOME/rpmdb"; \
@@ -110,7 +116,7 @@ sign:
 	gpg --batch --armor --export "$$KEYID" > "$$HOME/pub.asc"; \
 	rpmkeys --dbpath "$$HOME/rpmdb" --import "$$HOME/pub.asc"; \
 	for p in "$${pkgs[@]}"; do \
-		sig="$$(rpm -qpi --nosignature "$$p" 2>/dev/null | sed -n 's/^Signature *: //p')"; \
+		sig="$$(rpm -qp --nosignature --qf '%{OPENPGP:pgpsig}' "$$p" 2>/dev/null)"; \
 		case "$$sig" in ''|'(none)') echo "::error::$$(basename "$$p") is still unsigned"; exit 1 ;; esac; \
 		rpmkeys --dbpath "$$HOME/rpmdb" --checksig "$$p" >/dev/null \
 			|| { echo "::error::$$(basename "$$p") failed signature verification"; exit 1; }; \

@@ -12,6 +12,7 @@ RUN dnf install -y rubygem-rails \
     @c-development \
     fedora-packager \
     rpmdevtools \
+    rpm-sign \
     patchelf \
     pip \
     python3.13 \

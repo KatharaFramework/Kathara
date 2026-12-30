@@ -148,7 +148,8 @@ def open_machine_terminal(machine) -> None:
                 cwd=machine.lab.fs_path()
             )
         else:
-            logging.debug("Opening Linux terminal with command: %s." % connect_command)
+            (uid, gid) = utils.get_current_user_uid_gid()
+            logging.debug(f"Opening Linux terminal with command: `{connect_command}` with uid={uid} gid={gid}")
 
             # Command should be passed as an array
             # https://stackoverflow.com/questions/9935151/popen-error-errno-2-no-such-file-or-directory/9935511
@@ -159,10 +160,7 @@ def open_machine_terminal(machine) -> None:
             else:
                 command.append("-e")
                 command.append(connect_command)
-            subprocess.Popen(command,
-                             cwd=machine.lab.fs_path(),
-                             start_new_session=True
-                             )
+            subprocess.Popen(command, cwd=machine.lab.fs_path(), start_new_session=True, user=uid, group=gid)
 
     def windows_connect() -> None:
         complete_win_command = "& %s" % connect_command
@@ -176,7 +174,7 @@ def open_machine_terminal(machine) -> None:
                          )
 
     def osx_connect() -> None:
-        cd_to_lab_path = "cd \"%s\" &&" % machine.lab.fs_path() if machine.lab.has_host_path() else ""
+        cd_to_lab_path = "cd %s &&" % shlex.quote(machine.lab.fs_path()) if machine.lab.has_host_path() else ""
         complete_osx_command = "%s clear && %s && exit" % (cd_to_lab_path, connect_command)
 
         if terminal == "TMUX":

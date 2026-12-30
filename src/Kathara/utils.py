@@ -37,8 +37,8 @@ RESERVED_MACHINE_NAMES: List[str] = ['shared', '_test']
 
 # Generic Functions
 def check_python_version() -> None:
-    if sys.version_info < (3, 9):
-        logging.critical("Python version should be at least 3.9")
+    if sys.version_info < (3, 12):
+        logging.critical("Python version should be at least 3.12")
         sys.exit(1)
 
 
@@ -151,6 +151,27 @@ def safe_tar_extractall(tar_file: tarfile.TarFile, dst: str) -> None:
             raise tarfile.TarError
 
     tar_file.extractall(path=dst)
+    
+
+def parse_uint(value: Union[int, str], bit_size: int = 64) -> int:
+    # bool is a subclass of int, but True/False are not meaningful integer values
+    if isinstance(value, bool) or not isinstance(value, (int, str)):
+        raise ValueError(f"`{value}` is not an integer.")
+
+    if isinstance(value, int):
+        int_value = value
+    else:
+        str_value = value.strip()
+        try:
+            int_value = int(str_value, 16) if str_value.lower().startswith("0x") else int(str_value, 10)
+        except ValueError:
+            raise ValueError(f"`{value}` is not an integer.") from None
+
+    max_value = 2 ** bit_size - 1
+    if not 0 <= int_value <= max_value:
+        raise ValueError(f"`{value}` is out of range, it must be between 0 and {max_value}.")
+
+    return int_value
 
 
 # Platform Specific Functions
