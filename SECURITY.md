@@ -6,7 +6,7 @@ We release security patches only for the latest stable version of Kathará.
 
 | Version | Supported |
 |---------|-----------|
-| 3.9.1 | :white_check_mark: |
+| 3.9.1   | :white_check_mark: |
 | < 3.9.1 | :x: |
 
 ## Reporting a Vulnerability
