@@ -2,6 +2,17 @@
 
 All notable changes to Kathará are documented in this file.
 
+## [3.9.1] - 2027-01-02
+
+### Fixed
+- Fix POSIX redirection in Debian prerm script (thanks to @teeps-heisenberg)
+- Fix pyinstaller permission issues (thanks to @Chiodoo)
+- Bump Python to 3.15 to support openssl4 (thanks to @Mark8948)
+
+### Security
+- Fix arbitrary host-side code execution via scenario-local `kathara.conf` file (CWE-78, thanks to @Artur12555)
+- Fix path traversal in Docker and Kubernetes file retrieval (CWE-22, thanks to @Artur12555)
+
 ## [3.9.0] - 2026-11-12
 
 ### Added

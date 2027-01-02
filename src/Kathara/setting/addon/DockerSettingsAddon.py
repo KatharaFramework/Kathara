@@ -1,4 +1,4 @@
-from typing import Optional, Dict, Any
+from typing import Optional, Dict, Any, List
 
 from ...foundation.setting.SettingsAddon import SettingsAddon
 from ...types import SharedCollisionDomainsOption
@@ -17,6 +17,9 @@ DEFAULTS = {
 class DockerSettingsAddon(SettingsAddon):
     __slots__ = ['hosthome_mount', 'shared_mount', 'image_update_policy', 'shared_cds',
                  'remote_url', 'cert_path', 'network_plugin']
+
+    # Settings that cannot be overwritten
+    PROTECTED_SETTINGS: List[str] = ['shared_cds', 'remote_url', 'cert_path', 'network_plugin']
 
     def __init__(self) -> None:
         self.hosthome_mount: bool = False

@@ -1,10 +1,18 @@
+import logging
 from abc import ABC, abstractmethod
-from typing import Dict, Any
+from typing import Dict, Any, List
 
 
 class SettingsAddon(ABC):
-    def load(self, settings: Dict[str, Any]) -> None:
+    # Settings that cannot be overwritten
+    PROTECTED_SETTINGS: List[str] = []
+
+    def load(self, settings: Dict[str, Any], check_protected: bool = False) -> None:
         for name, value in settings.items():
+            if check_protected and name in self.PROTECTED_SETTINGS:
+                logging.warning(f"Setting `{name}` is protected. Ignoring it.")
+                continue
+
             if hasattr(self, name):
                 setattr(self, name, value)
 

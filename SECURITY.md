@@ -2,15 +2,28 @@
 
 ## Supported Versions
 
-We release patches for security vulnerabilities only for the last version:
+We release security patches only for the latest stable version of Kathará.
 
-| Version | Supported Versions |
-|---------|--------------------|
-| 3.9.0   | :white_check_mark: |
+| Version | Supported |
+|---------|-----------|
+| 3.9.1   | :white_check_mark: |
+| < 3.9.1 | :x: |
 
 ## Reporting a Vulnerability
 
-Please report (suspected) security vulnerabilities opening an issue or mailing to
-**[contact@kathara.org](mailto:contact@kathara.org)**. You will receive a response from
-us within 48 hours. If the issue is confirmed, we will release a patch as soon
-as possible.
+Please report suspected security vulnerabilities privately through one of the following channels:
+
+- [GitHub Private Vulnerability Reporting](https://github.com/KatharaFramework/Kathara/security/advisories/new).
+- Email: **[contact@kathara.org](mailto:contact@kathara.org)**.
+
+Please do not report security vulnerabilities through public GitHub issues.
+
+## Security Advisories
+
+Confirmed security vulnerabilities, affected versions, available patches, and associated CVE identifiers are published on the [Kathará Security Advisories](https://github.com/KatharaFramework/Kathara/security/advisories) page.
+
+## Responsible Disclosure
+
+We kindly ask security researchers to coordinate disclosure with the Kathará maintainers and refrain from publicly disclosing vulnerabilities until a fix is available.
+
+We gratefully acknowledge security researchers who responsibly report vulnerabilities in Kathará.

@@ -112,8 +112,13 @@ class MachineBinaryError(Exception):
         self.binary: str = binary
         self.machine_name: str = machine_name
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"Binary `{self.binary}` not found in device `{self.machine_name}`."
+
+
+class MachineRetrieveError(Exception):
+    def __init__(self, machine_name: str, path: str) -> None:
+        super().__init__(f"Cannot retrieve `{path}` from device `{machine_name}`: it is not safe.")
 
 
 # Interface Exceptions
@@ -152,7 +157,7 @@ class MachineSignatureNotFoundError(TestError):
     def __init__(self, machine_name: str):
         self.machine_name: str = machine_name
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"Signature for device `{self.machine_name}` not found!"
 
 
@@ -164,7 +169,7 @@ class InvalidImageArchitectureError(ValueError):
         self.image_name: str = image_name
         self.arch: str = arch
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"Docker Image `{self.image_name}` is not compatible with your host architecture `{self.arch}`"
 
 

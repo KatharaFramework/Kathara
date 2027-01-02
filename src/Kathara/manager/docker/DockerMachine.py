@@ -1,3 +1,5 @@
+import chardet
+import docker.models.containers
 import logging
 import re
 import shlex
@@ -5,16 +7,13 @@ import sys
 import tarfile
 import tempfile
 import time
-from itertools import islice
-from multiprocessing.dummy import Pool
-from typing import List, Dict, Generator, Optional, Set, Tuple, Union, Any
-
-import chardet
-import docker.models.containers
 from docker import DockerClient
 from docker.errors import APIError
 from docker.types import Ulimit
 from docker.utils import version_lt, version_gte
+from itertools import islice
+from multiprocessing.dummy import Pool
+from typing import List, Dict, Generator, Optional, Set, Tuple, Union, Any
 
 from .DockerImage import DockerImage
 from .exec_stream.DockerExecStream import DockerExecStream
@@ -23,7 +22,7 @@ from ... import utils
 from ...decorators import privileged
 from ...event.EventDispatcher import EventDispatcher
 from ...exceptions import MountDeniedError, MachineAlreadyExistsError, DockerPluginError, \
-    MachineBinaryError, MachineNotRunningError, PrivilegeError, InvocationError
+    MachineBinaryError, MachineNotRunningError, MachineRetrieveError, PrivilegeError, InvocationError
 from ...model.Interface import Interface
 from ...model.Lab import Lab
 from ...model.Link import Link, BRIDGE_LINK_NAME
@@ -1000,7 +999,10 @@ class DockerMachine(object):
 
             # Now, we need to extract the tmp tar file into the destination folder
             with tarfile.open(fileobj=temp_file, mode='r') as tar_file:
-                tar_file.extractall(path=dst)
+                try:
+                    utils.safe_tar_extractall(tar_file, dst)
+                except tarfile.TarError as e:
+                    raise MachineRetrieveError(machine_api_object.labels['name'], src) from e
 
     @privileged
     def get_machines_api_objects_by_filters(self, lab_hash: str = None, machine_name: str = None, user: str = None) -> \
